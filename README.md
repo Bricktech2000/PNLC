@@ -10,7 +10,7 @@ PNLC consists of three components:
 
 ## The Calculus
 
-A PNLC program is a lazily-evaluated λ‑term written in prefix notation. Prefix notation simplifies parsing and obviates syntax for `let` bindings or `where` clauses. The grammar is specified in [grammar.bnf](grammar.bnf). Roughly speaking,
+A PNLC program is a lazily-evaluated λ‑term written in prefix notation. Prefix notation simplifies parsing and obviates syntax for `let` bindings or `where` clauses thanks to having no parentheses. The grammar is specified in [grammar.bnf](grammar.bnf). Roughly speaking,
 
 ```bnf
 <term> ::= "." <term> <term> ; application
@@ -20,7 +20,7 @@ A PNLC program is a lazily-evaluated λ‑term written in prefix notation. Prefi
 
 For example, _λf.(λx.f(xx))(λx.f(xx))_ is written `\f .\x .f .x x \x .f .x x`. There is no syntactic sugar apart from `#` comments. Binders shadow in the usual way, so `\x \x x` is α‑equivalent to `\x \y y`.
 
-A well-formed program evaluates to a data structure that describes its I/O behavior, which a runtime then interprets. Conceptually it has the following shape:
+A well-formed program evaluates lazily to a data structure that describes its I/O behavior, which a runtime then interprets. Conceptually it has the following shape:
 
 ```haskell
 data Prog = Exit
@@ -46,7 +46,7 @@ Operationally, the variables `$exit`, `$err`, `$emit`, `$get`, `$put`, `$eput`, 
 
 ## The Translator
 
-The translator is an implementation of the calculus written in C99. It opens the files given as command-line arguments, concatenates their contents, and interprets the resulting program. If ever it encounters `.$emit cont` at the top level, it compiles `cont` to C99 source, writes it to ‘emit.c’ in the current working directory, and terminates. Subsequent calls to `$emit` arising from the compiled artifact are no-ops.
+The translator is an implementation of the calculus written in C99. It opens the files given as command-line arguments, concatenates their contents, and interprets the resulting program. If ever it encounters `.$emit cont` at the top level, it compiles `cont` to C99 source, writes it to ‘emit.c’ in the current working directory, and terminates. Subsequent calls to `$emit` arising from the compiled artifact are no-ops. Aspects of `$dump`’s output are configurable in the translator’s source code.
 
 ## The Prelude
 
@@ -150,17 +150,17 @@ cat -- prelude.pnlc --emit examples/pnlc\ definitional.pnlc | ./pnlc prelude.pnl
 
 # regex engine demos
 ./pnlc --run prelude.pnlc examples/regex.pnlc
-# regular expressions run under the regex engine interpreted by the translator
+# interpretation of regular expressions: regular expressions interpreted by the regex engine interpreted by the translator
 cat examples/re/comment.re pnlc.c                  | ./pnlc --run prelude.pnlc examples/regex.pnlc
 cat examples/re/strlit.re  pnlc.c                  | ./pnlc --run prelude.pnlc examples/regex.pnlc
 cat examples/re/utf-8.re   README.md               | ./pnlc --run prelude.pnlc examples/regex.pnlc
 cat examples/re/divby3.re  examples/rule\ 110.pnlc | ./pnlc --run prelude.pnlc examples/regex.pnlc
 cat examples/re/ipv4.re    examples/regex.pnlc     | ./pnlc --run prelude.pnlc examples/regex.pnlc
 cat examples/re/hexrgb.re  examples/regex.pnlc     | ./pnlc --run prelude.pnlc examples/regex.pnlc
-# compilation of the regex engine: regular expressions run under the regex engine compiled by the translator
+# compilation of the regex engine: regular expressions interpreted by the regex engine compiled by the translator
 ./pnlc prelude.pnlc --emit examples/regex.pnlc && make emit && cat examples/re/comment.re pnlc.c | ./emit
 ./pnlc prelude.pnlc --emit examples/regex.pnlc && make emit && cat examples/re/strlit.re  pnlc.c | ./emit
-# compilation of regular expressions: {regular expressions run under the regex engine} compiled by the translator
+# compilation of regular expressions: {regular expressions interpreted by the regex engine} compiled by the translator
 cat examples/re/comment.re | ./pnlc prelude.pnlc examples/regex.pnlc && make emit && cat pnlc.c | ./emit
 cat examples/re/strlit.re  | ./pnlc prelude.pnlc examples/regex.pnlc && make emit && cat pnlc.c | ./emit
 
@@ -197,7 +197,7 @@ cat examples/bf/head.bf | ./pnlc prelude.pnlc examples/brainfuck.pnlc && make em
 cat examples/bf/fib.bf  | ./pnlc prelude.pnlc examples/brainfuck.pnlc && make emit &&              ./emit
 
 # Forth DSL demos
-# Forth programs run under the Forth DSL interpreted by the translator
+# execution of Forth: Forth programs run under the Forth DSL interpreted by the translator
 ./pnlc prelude.pnlc examples/forth.pnlc examples/f/cat.f
 ./pnlc prelude.pnlc examples/forth.pnlc examples/f/head.f
 ./pnlc prelude.pnlc examples/forth.pnlc examples/f/rot13.f
@@ -206,7 +206,7 @@ cat examples/bf/fib.bf  | ./pnlc prelude.pnlc examples/brainfuck.pnlc && make em
 ./pnlc prelude.pnlc examples/forth.pnlc examples/f/fib.f
 ./pnlc prelude.pnlc examples/forth.pnlc examples/f/collatz.f
 ./pnlc prelude.pnlc examples/forth.pnlc examples/f/greeting.f
-# Brainfuck programs interpreted by the Forth Brainfuck interpreter run under the Forth DSL interpreted by the translator
+# interpretation of the Forth Brainfuck interpreter: Brainfuck programs interpreted by the Forth Brainfuck interpreter run under the Forth DSL interpreted by the translator
 cat examples/bf/ascii.bf                | ./pnlc --run prelude.pnlc examples/forth.pnlc examples/f/brainfuck.f
 cat examples/bf/cat.bf bang -           | ./pnlc --run prelude.pnlc examples/forth.pnlc examples/f/brainfuck.f
 cat examples/bf/reverse.bf bang -       | ./pnlc --run prelude.pnlc examples/forth.pnlc examples/f/brainfuck.f

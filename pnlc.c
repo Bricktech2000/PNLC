@@ -437,8 +437,7 @@ void emit(FILE *fp, struct term *term, bool byref, struct env **arena,
    (*top)[*arena] = (struct env){NULL, 0, 0}, *top)
 #define CONS(HEAD, TAIL)                                                       \
   (tail = TAIL, NIL,                                                           \
-   (*top)[*arena] = (struct env){HEAD, tail[*arena].len + 1, tail},            \
-   tail = tail[*arena].next, *top)
+   (*top)[*arena] = (struct env){HEAD, tail[*arena].len + 1, tail}, *top)
 
   switch (term->type) {
   case TYPE_APP: {
